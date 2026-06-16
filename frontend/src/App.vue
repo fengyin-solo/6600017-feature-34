@@ -62,8 +62,11 @@
       <!-- Constellation list -->
       <div class="text-xs">
         <h4 class="text-gray-400 mb-1">可见星座</h4>
-        <div v-for="c in store.CONSTELLATIONS" :key="c.name" class="py-1 text-gray-300">
+        <div v-for="c in store.constellationsWithVisibility" :key="c.name"
+          class="py-1"
+          :class="c.visible ? 'text-white' : 'text-gray-600'">
           {{ c.nameCn }} <span class="text-gray-500">({{ c.name }})</span>
+          <span class="text-gray-500 ml-1">[{{ c.visibleStarCount }}/{{ c.totalStars }}]</span>
         </div>
       </div>
 

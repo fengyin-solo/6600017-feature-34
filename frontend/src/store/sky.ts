@@ -1,7 +1,13 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import { STARS, CONSTELLATIONS } from '../data/stars'
-import type { Star } from '../types'
+import type { Star, Constellation } from '../types'
+
+export interface ConstellationWithVisibility extends Constellation {
+  visible: boolean
+  visibleStarCount: number
+  totalStars: number
+}
 
 export const useSkyStore = defineStore('sky', () => {
   const viewDate = ref(new Date())
@@ -28,6 +34,31 @@ export const useSkyStore = defineStore('sky', () => {
     if (!searchQuery.value) return []
     const q = searchQuery.value.toLowerCase()
     return STARS.filter(s => s.name.toLowerCase().includes(q)).slice(0, 5)
+  })
+
+  function getStarAltitude(ra: number, dec: number): number {
+    const ha = (localSiderealTime.value - ra) * 15 * Math.PI / 180
+    const decRad = dec * Math.PI / 180
+    const latRad = latitude.value * Math.PI / 180
+    const alt = Math.asin(Math.sin(decRad) * Math.sin(latRad) + Math.cos(decRad) * Math.cos(latRad) * Math.cos(ha))
+    return alt * 180 / Math.PI
+  }
+
+  const constellationsWithVisibility = computed<ConstellationWithVisibility[]>(() => {
+    return CONSTELLATIONS.map(c => {
+      let visibleCount = 0
+      for (const starIdx of c.stars) {
+        const star = STARS[starIdx]
+        const alt = getStarAltitude(star.ra, star.dec)
+        if (alt > 0) visibleCount++
+      }
+      return {
+        ...c,
+        visible: visibleCount > 0,
+        visibleStarCount: visibleCount,
+        totalStars: c.stars.length
+      }
+    })
   })
 
   function projectStar(ra: number, dec: number, cx: number, cy: number, scale: number): [number, number] {
@@ -72,7 +103,8 @@ export const useSkyStore = defineStore('sky', () => {
   return {
     viewDate, zoom, panX, panY, showLabels, showConstLines, showGrid,
     selectedStar, searchQuery, latitude, localSiderealTime, filteredStars,
-    projectStar, starRadius, spectralColor, selectStar,
+    projectStar, starRadius, spectralColor, selectStar, getStarAltitude,
+    constellationsWithVisibility,
     STARS, CONSTELLATIONS
   }
 })
